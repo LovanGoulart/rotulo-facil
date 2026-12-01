@@ -368,24 +368,28 @@ const energyFlags = {
   amarela:{label:"Amarela",rate:0.01885},
   vermelha1:{label:"Vermelha · patamar 1",rate:0.04463},
   vermelha2:{label:"Vermelha · patamar 2",rate:0.07877},
-  "nao-aplica":{label:"Não se aplica (sistema isolado)",rate:0},
 };
 const confirmedFlags = {"2026-12":"verde"};
+let flagMonth;
 const energyScope = "Custo variável do aparelho. Não inclui iluminação pública, cobrança mínima, multas, créditos ou descontos. Projeções mantêm a tarifa e a bandeira escolhidas; a fatura pode combinar meses e alíquotas diferentes.";
 function energyMonth() {
   return new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit"}).format(new Date());
 }
 function selectedEnergyFlag() {
-  const key = $("energyFlag").value || "atual";
-  return energyFlags[key === "atual" ? confirmedFlags[energyMonth()] : key];
+  return $("isolatedSystem").checked
+    ? {label:"Não se aplica (sistema isolado)",rate:0}
+    : energyFlags[$("energyFlag").value];
 }
 function refreshEnergyCostFields() {
   const month = energyMonth();
   const current = energyFlags[confirmedFlags[month]];
   const [year, number] = month.split("-");
-  $("currentFlagOption").textContent = current
-    ? "Vigente ("+number+"/"+year+") · "+current.label
-    : "Vigente no mês (a confirmar)";
+  const menu = $("energyFlag");
+  if (flagMonth !== month) {
+    menu.value = confirmedFlags[month] ?? "";
+    flagMonth = month;
+  }
+  menu.disabled = $("isolatedSystem").checked;
   const bill = $("rate").value.trim() !== "";
   const flag = selectedEnergyFlag();
   $("flagBox").hidden = bill;
@@ -393,9 +397,14 @@ function refreshEnergyCostFields() {
   $("billFlagEntry").hidden = !bill || $("billFlagMode").value !== "separada";
   $("taxDetails").hidden = bill || year !== "2026";
   $("taxTransition").hidden = bill || year === "2026";
-  $("flagInfo").textContent = flag
-    ? "Adicional da bandeira: "+rateText(flag.rate)+" antes de tributos. "+(!current && flag.rate ? "Valor de referência conferido em 01/12/2026; confira se foi atualizado. " : "")+"Se sua unidade está em sistema isolado, selecione “Não se aplica”."
-    : "A bandeira deste mês não foi confirmada nesta versão. Confira sua conta ou a ANEEL e selecione a opção correspondente.";
+  const monthInfo = current ? "Vigente em "+number+"/"+year+": "+current.label+". " :
+    "Bandeira do mês não confirmada nesta versão. Confira na conta ou na ANEEL. ";
+  $("flagInfo").textContent = $("isolatedSystem").checked
+    ? "Sem adicional de bandeira (sistema isolado)."
+    : flag
+      ? monthInfo+"Adicional selecionado: "+rateText(flag.rate)+" antes de tributos."+
+        (!current && flag.rate ? " Valor de referência conferido em 01/12/2026." : "")
+      : monthInfo+"Selecione uma bandeira.";
 }
 function unsignedDecimal(value, digits = 8) {
   return new RegExp("^\\d+(?:[.,]\\d{1,"+digits+"})?$").test(value) && Number.isFinite(Number(value.replace(",","."))) ? Number(value.replace(",",".")) : NaN;
@@ -460,7 +469,7 @@ function energyBreakdown(kwh, tariff) {
     list.append(el("li",name+" ("+br(100*tariff.taxes[i],6)+"%): "+money(kwh*tariff.taxRates[i]))));
   return list;
 }
-$("energyFlag").onchange = $("billFlagMode").onchange = refreshEnergyCostFields;
+$("energyFlag").onchange = $("isolatedSystem").onchange = $("billFlagMode").onchange = refreshEnergyCostFields;
 function manualRate() {
   const value = $("rate").value.trim();
   if (!value) return null;
