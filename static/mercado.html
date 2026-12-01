@@ -8,23 +8,22 @@
 #abas{display:flex;gap:8px;overflow-x:auto;padding:4px 0}
 #abas button{width:auto;flex:none;background:white;color:#16463a}
 #abas button[aria-pressed=true]{background:#16463a;color:white}
-#adicionar{width:auto;background:transparent;color:#16463a}
+#abas #adicionar{min-width:44px;font-size:1.35rem;padding:4px 10px;background:transparent;color:#16463a}
 #resultado{padding:10px 14px;background:#e8efe6;border-radius:10px}#comparacao{background:#f1f8ef}#comparacao h2{font-size:1.35rem}
-#resultado,#comparacao,legend{overflow-wrap:anywhere}#abas button{max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}</style>
-<script defer src="/mercado.js?v=42"></script></head>
-<body><header><div><span>◈</span> Rótulo Fácil</div><a href="/" aria-label="Início"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 10 9-7 9 7M5 9v12h5v-7h4v7h5V9"/></svg></a></header>
+#resultado,#comparacao,legend{overflow-wrap:anywhere}#abas button{max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}header #back,header a[aria-label="Início"]{width:46px;height:46px;min-height:46px;display:grid;place-items:center;padding:0;background:#16463a;color:white;border:1px solid #719286;border-radius:12px}</style>
+<script defer src="/mercado.js?v=43"></script></head>
+<body><header><div><span>◈</span> Rótulo Fácil</div><a href="/" aria-label="Início"><svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="miter"><path d="m2 10 10-8 10 8M4.5 8.5V22H10v-8h4v8h5.5V8.5"/></svg></a></header>
 <main><h1>Qual embalagem sai mais em conta?</h1>
 <form><label>O que você quer comparar?
 <select id="tipo"><option value="comprimento">Comprimento · papel higiênico e rolos</option><option value="volume">Volume · bebidas e líquidos</option><option value="peso">Peso · alimentos e outros produtos</option><option value="unidades">Unidades · fraldas, ovos e cápsulas</option></select></label>
-<div id="abas" role="group" aria-label="Opções de produto"></div>
-<button id="adicionar" type="button">+ Comparar outro produto</button>
+<div id="abas" role="group" aria-label="Opções de produto"><button id="adicionar" type="button" aria-label="Adicionar produto para comparar" title="Adicionar produto para comparar">+</button></div>
 <div class="opcoes" id="opcoes"></div>
 <p id="resultado" hidden aria-live="polite"><span></span> · <strong></strong></p>
 </form>
 <article id="comparacao" hidden aria-live="polite"><h2></h2><p><strong></strong><span></span></p></article>
 <template id="opcao"><fieldset><legend></legend>
 <label>Nome ou marca (opcional)<input name="marca" maxlength="80" placeholder="Ex.: Neve"></label>
-<label>Preço do pacote (R$)<input name="preco" inputmode="decimal" required maxlength="14" placeholder="Ex.: 27,00"></label>
+<label>Preço do pacote (R$)<input name="preco" inputmode="decimal" required maxlength="14" placeholder="Ex.: 29,99"></label>
 <label><span class="contagem"></span><input name="quantidade" type="number" min="1" max="999999" step="1" required value="1"></label>
 <div class="linha"><label><span class="conteudo"></span><input name="medida" inputmode="decimal" maxlength="14" required></label><label>Medida<select name="unidade"></select></label></div>
 </fieldset></template></main></body></html>

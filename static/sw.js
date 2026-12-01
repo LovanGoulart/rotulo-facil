@@ -1,5 +1,5 @@
-const CACHE = "rotulo-shell-v42";
-const shell = ["/", "/app.js?v=37", "/mercado.html", "/mercado.js?v=42", "/compras.html", "/compras.js?v=38", "/manifest.json", "/icone/192.png", "/icone/512.png"];
+const CACHE = "rotulo-shell-v43";
+const shell = ["/", "/app.js?v=37", "/mercado.html", "/mercado.js?v=43", "/compras.html", "/compras.js?v=38", "/manifest.json", "/icone/192.png", "/icone/512.png"];
 
 self.addEventListener("install", event => event.waitUntil((async () => {
   const cache = await caches.open(CACHE);

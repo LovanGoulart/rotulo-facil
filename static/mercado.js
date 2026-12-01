@@ -1,8 +1,8 @@
 const tipos = {
-  comprimento: {quantidade:"Rolos no pacote", medida:"Por rolo", base:"m", unidades:{m:1, cm:0.01}},
-  volume: {quantidade:"Garrafas ou latas no pacote", medida:"Por recipiente", base:"L", unidades:{ml:0.001, L:1}},
-  peso: {quantidade:"Itens no pacote", medida:"Peso por item", base:"kg", unidades:{g:0.001, kg:1}},
-  unidades: {quantidade:"Unidades no pacote", base:"unidade", unidades:{}}
+  comprimento: {exemplo:"Neve", quantidade:"Rolos no pacote", medida:"Por rolo", base:"m", unidades:{m:1, cm:0.01}},
+  volume: {exemplo:"Brahma", quantidade:"Garrafas ou latas no pacote", medida:"Por recipiente", base:"L", unidades:{ml:0.001, L:1}},
+  peso: {exemplo:"Arroz Tio João", quantidade:"Itens no pacote", medida:"Peso por item", base:"kg", unidades:{g:0.001, kg:1}},
+  unidades: {exemplo:"Fraldas Pampers", quantidade:"Unidades no pacote", base:"unidade", unidades:{}}
 };
 const tipo = document.querySelector("#tipo");
 const resultado = document.querySelector("#resultado");
@@ -40,13 +40,14 @@ function adicionar() {
   campo.querySelector(".contagem").textContent = t.quantidade;
   campo.querySelector(".conteudo").textContent = t.medida || "";
   campo.querySelector(".linha").style.display = t.medida ? "" : "none";
+  campo.elements.marca.placeholder = "Ex.: " + t.exemplo;
   campo.elements.medida.disabled = !t.medida;
   campo.elements.unidade.replaceChildren(...Object.keys(t.unidades).map(u => new Option(u,u)));
   document.querySelector("#opcoes").append(campo);
   const botao = document.createElement("button");
   botao.type = "button";
   botao.textContent = nome;
-  abas.append(botao);
+  abas.insertBefore(botao, document.getElementById("adicionar"));
   const opcao = {campo, botao, nome, calculo:null};
   campo.elements.marca.addEventListener("input", () => {
     opcao.nome = campo.elements.marca.value.trim() || nome;
@@ -59,12 +60,13 @@ function adicionar() {
 }
 document.querySelector("#adicionar").onclick = () => {
   adicionar();
-  ativa.campo.elements.preco.focus();
+  document.getElementById("adicionar").scrollIntoView({block:"nearest", inline:"nearest"});
+  ativa.campo.elements.preco.focus({preventScroll:true});
 };
 tipo.onchange = () => {
   opcoes.length = 0;
   ativa = null;
-  abas.replaceChildren();
+  abas.replaceChildren(document.getElementById("adicionar"));
   document.querySelector("#opcoes").replaceChildren();
   adicionar();
 };
