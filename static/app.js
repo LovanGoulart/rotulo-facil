@@ -170,7 +170,7 @@ function openMode(next) {
   $("title").textContent = mode === "energia" ? "Consumo de energia" : "Tabela nutricional";
   $("tip").textContent = mode === "energia" ? "Enquadre a potência em W ou o consumo em kWh/mês." : "Inclua a porção e as quatro linhas de energia, carboidratos, proteínas e gorduras.";
   drawMeal();
-  if (mode === "energia" && !distributors.length) loadDistributors();
+  if (mode === "energia") { refreshEnergyCostFields(); if (!distributors.length) loadDistributors(); }
   (mode ? $("title") : $("home").querySelector("h1")).focus();
 }
 for (const node of document.querySelectorAll("[data-mode]")) node.onclick = () => openMode(node.dataset.mode);
@@ -339,7 +339,7 @@ document.addEventListener("pointerdown", event => {
 const dateBR = value => value.split("-").reverse().join("/");
 const rateText = value => "R$ " + br(value,8) + "/kWh";
 const baseNote = data => data.base_local ? " Dados da ANEEL de " + dateBR(data.dados_gerados_em) + " (cópia local)." : "";
-const officialNote = "Tarifa residencial convencional da ANEEL, sem bandeira. Tributos e outras cobranças podem alterar o valor da fatura.";
+const officialNote = "Tarifa-base residencial convencional da ANEEL, antes de bandeira e dos tributos da fatura.";
 async function loadTariff() {
   updateAnalyzeButton();
   distributorRequest?.abort();
@@ -361,6 +361,106 @@ async function loadTariff() {
     if (distributorRequest === controller) distributorRequest = null;
   }
 }
+// ANEEL: R$/MWh ÷ 1.000, conforme REH 3.306/2024 e tabela oficial
+// conferida em 01/12/2026. A bandeira vigente expira com a competência.
+const energyFlags = {
+  verde:{label:"Verde",rate:0},
+  amarela:{label:"Amarela",rate:0.01885},
+  vermelha1:{label:"Vermelha · patamar 1",rate:0.04463},
+  vermelha2:{label:"Vermelha · patamar 2",rate:0.07877},
+  "nao-aplica":{label:"Não se aplica (sistema isolado)",rate:0},
+};
+const confirmedFlags = {"2026-12":"verde"};
+const energyScope = "Custo variável do aparelho. Não inclui iluminação pública, cobrança mínima, multas, créditos ou descontos. Projeções mantêm a tarifa e a bandeira escolhidas; a fatura pode combinar meses e alíquotas diferentes.";
+function energyMonth() {
+  return new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit"}).format(new Date());
+}
+function selectedEnergyFlag() {
+  const key = $("energyFlag").value || "atual";
+  return energyFlags[key === "atual" ? confirmedFlags[energyMonth()] : key];
+}
+function refreshEnergyCostFields() {
+  const month = energyMonth();
+  const current = energyFlags[confirmedFlags[month]];
+  const [year, number] = month.split("-");
+  $("currentFlagOption").textContent = current
+    ? "Vigente ("+number+"/"+year+") · "+current.label
+    : "Vigente no mês (a confirmar)";
+  const bill = $("rate").value.trim() !== "";
+  const flag = selectedEnergyFlag();
+  $("flagBox").hidden = bill;
+  $("billFlagBox").hidden = !bill;
+  $("billFlagEntry").hidden = !bill || $("billFlagMode").value !== "separada";
+  $("taxDetails").hidden = bill || year !== "2026";
+  $("taxTransition").hidden = bill || year === "2026";
+  $("flagInfo").textContent = flag
+    ? "Adicional da bandeira: "+rateText(flag.rate)+" antes de tributos. "+(!current && flag.rate ? "Valor de referência conferido em 01/12/2026; confira se foi atualizado. " : "")+"Se sua unidade está em sistema isolado, selecione “Não se aplica”."
+    : "A bandeira deste mês não foi confirmada nesta versão. Confira sua conta ou a ANEEL e selecione a opção correspondente.";
+}
+function unsignedDecimal(value, digits = 8) {
+  return new RegExp("^\\d+(?:[.,]\\d{1,"+digits+"})?$").test(value) && Number.isFinite(Number(value.replace(",","."))) ? Number(value.replace(",",".")) : NaN;
+}
+function energyCostSettings(manual) {
+  if (manual !== null) {
+    const billFlagMode = $("billFlagMode").value;
+    if (billFlagMode !== "incluida" && billFlagMode !== "separada") {
+      $("billDetails").open = true;
+      $("billFlagMode").focus();
+      throw Error("Confirme se a bandeira já está no valor informado ou se foi cobrada separadamente.");
+    }
+    const separate = billFlagMode === "separada";
+    const flag = separate ? unsignedDecimal($("billFlagRate").value.trim()) : 0;
+    if (!Number.isFinite(flag) || flag > 100) {
+      $("billDetails").open = true;
+      $("billFlagRate").focus();
+      throw Error("Informe o adicional da bandeira com tributos, em R$/kWh, conforme a conta.");
+    }
+    return {bill:true, separate, flag:{rate:flag,label:separate ? "Bandeira informada da conta" : "Bandeira já incluída ou sem cobrança"}};
+  }
+  const flag = selectedEnergyFlag();
+  if (!flag) {
+    $("energyFlag").focus();
+    throw Error("Selecione a bandeira da sua conta ou confirme a vigente na ANEEL.");
+  }
+  const ids = ["taxICMS","taxPIS","taxCOFINS"];
+  const entries = ids.map(id => $(id).value.trim());
+  const month = energyMonth();
+  const flagReference = !confirmedFlags[month] && flag.rate > 0;
+  if (month.slice(0,4) !== "2026" || entries.every(v => !v)) return {bill:false,flag,flagReference};
+  const taxes = entries.map(value => unsignedDecimal(value, 6) / 100);
+  const invalid = taxes.findIndex(n => !Number.isFinite(n) || n >= 1);
+  if (invalid >= 0 || taxes[1] + taxes[2] >= 1) {
+    $("taxDetails").open = true;
+    $(ids[invalid >= 0 ? invalid : 1]).focus();
+    throw Error("Informe ICMS, PIS e Cofins da mesma fatura. Use 0 apenas quando indicado e confira os percentuais.");
+  }
+  return {bill:false,flag,taxes,flagReference};
+}
+function pricedEnergyTariff(base, settings) {
+  if (!Number.isFinite(base.valor_kwh) || base.valor_kwh < 0) throw Error("A tarifa informada está inválida.");
+  const [icms,pis,cofins] = settings.taxes ?? [0,0,0];
+  // Cálculo por dentro; PIS e Cofins não incidem sobre o ICMS (Tema 69).
+  const federalBase = (base.valor_kwh + settings.flag.rate) / (1-pis-cofins);
+  const gross = federalBase/(1-icms);
+  return {...base, ...settings, valor_kwh:gross, baseRate:base.valor_kwh,
+    taxRates:[gross*icms,federalBase*pis,federalBase*cofins]};
+}
+function energyRateSource(tariff) {
+  if (tariff.bill) return "Valor informado da fatura, com tributos. "+tariff.flag.label+".";
+  const validity = tariff.fim && tariff.inicio ? " Vigência de "+dateBR(tariff.inicio)+" a "+dateBR(tariff.fim)+"."+baseNote(tariff) : "";
+  return officialNote+validity+" Bandeira: "+tariff.flag.label+". "+
+    (tariff.flagReference ? "Adicional simulado com o valor oficial conferido em 01/12/2026. " : "")+
+    (tariff.taxes ? "Tributos estimados com as alíquotas informadas." : "Tributos não incluídos.");
+}
+function energyBreakdown(kwh, tariff) {
+  const list = el("ul","");
+  list.append(el("li",(tariff.bill ? "Valor da conta informado: " : "Energia e distribuição antes de tributos: ")+money(kwh*tariff.baseRate)));
+  if (!tariff.bill || tariff.separate) list.append(el("li","Adicional da bandeira "+(tariff.bill ? "com tributos: " : "antes de tributos: ")+money(kwh*tariff.flag.rate)));
+  if (tariff.taxes) ["ICMS","PIS/Pasep","Cofins"].forEach((name,i) =>
+    list.append(el("li",name+" ("+br(100*tariff.taxes[i],6)+"%): "+money(kwh*tariff.taxRates[i]))));
+  return list;
+}
+$("energyFlag").onchange = $("billFlagMode").onchange = refreshEnergyCostFields;
 function manualRate() {
   const value = $("rate").value.trim();
   if (!value) return null;
@@ -377,6 +477,7 @@ function canUseBillRateWithoutDistributor(rate = manualRate()) {
 }
 $("rate").oninput = () => {
   validateManualRate();
+  refreshEnergyCostFields();
   updateAnalyzeButton();
 };
 
@@ -428,6 +529,7 @@ $("deviceForm").onsubmit = event => {
   if (!selectedDistributor && !canUseBillRateWithoutDistributor()) {
     validateManualRate();
     say("Informe um valor positivo em R$/kWh da sua conta para calcular sem distribuidora.");
+    $("billDetails").open = true;
     $("rate").focus();
     return;
   }
@@ -457,13 +559,19 @@ function updateAnalyzeButton() {
 async function analyzePhoto(device = null) {
   if ((!device && !photo) || request) return;
   const manual = mode === "energia" ? manualRate() : null;
-  if (mode === "energia" && !validateManualRate()) { $("rate").focus(); return; }
+  if (mode === "energia" && !comparing && !validateManualRate()) { $("billDetails").open = true; $("rate").focus(); return; }
   const cnpj = selectedDistributor?.cnpj;
   const manualWithoutDistributor = device?.manual === true && canUseBillRateWithoutDistributor(manual);
-  if (mode === "energia" && ((!cnpj && !manualWithoutDistributor) || (manual === null && distributorRequest))) {
-    say(distributorRequest ? "Aguarde o carregamento das distribuidoras ou da tarifa." : "Selecione a distribuidora antes de analisar a foto.");
+  if (mode === "energia" && !cnpj && !manualWithoutDistributor) {
+    say("Selecione a distribuidora antes de analisar a foto.");
     ($("distributor").disabled ? $("rate") : $("distributor")).focus();
     return;
+  }
+  let settings;
+  if (mode === "energia" && !comparing) {
+    refreshEnergyCostFields();
+    try { settings = energyCostSettings(manual); }
+    catch (error) { say(error.message); return; }
   }
   const version = revision;
   request = new AbortController();
@@ -473,10 +581,11 @@ async function analyzePhoto(device = null) {
   if (mode === "energia") $("region").disabled = true;
   say(device ? "Calculando consumo…" : "Lendo a etiqueta…");
   try {
-    if (mode === "energia") {
-      appliedTariff = manual === null
+    if (mode === "energia" && !comparing) {
+      const base = manual === null
         ? await getJSON("/api/energia/tarifa/" + cnpj, {signal:controller.signal,cache:"no-store"})
         : {valor_kwh:manual, distribuidora:selectedDistributor?.label ?? ""};
+      appliedTariff = pricedEnergyTariff(base, settings);
     }
     const data = device ?? await getJSON(mode === "energia" ? "/api/energia?cnpj=" + encodeURIComponent(cnpj) : "/api/nutricao", {method:"POST",body:photo,signal:controller.signal,headers:{"Content-Type":"image/jpeg"}});
     if (version !== revision) return;
@@ -524,7 +633,8 @@ function configureSlot(slot) {
   $("deviceUnit").onchange();
   const review = slot < 0;
   $("comparison").hidden = !review;
-  $("region").hidden = slot !== 0 && Boolean(selectedDistributor);
+  $("region").hidden = slot === 1 && Boolean(selectedDistributor);
+  if (review) refreshEnergyCostFields();
   $("manualEnergy").open = false;
   $("compareGuide").hidden = false;
   $("title").textContent = review ? "3 de 3 · Comparar aparelhos" : slot === 0 ? "1 de 3 · Primeiro aparelho" : "2 de 3 · Segundo aparelho";
@@ -600,7 +710,13 @@ function comparisonNumber(id, optional, max) {
   return number;
 }
 $("compareRun").onclick = async () => {
-  if (!comparing || request || !selectedDistributor || !devices.every(Boolean) || !validateManualRate()) return;
+  if (!comparing || request || !selectedDistributor || !devices.every(Boolean)) return;
+  if (!validateManualRate()) { $("billDetails").open = true; $("rate").focus(); return; }
+  const manual = manualRate();
+  refreshEnergyCostFields();
+  let settings;
+  try { settings = energyCostSettings(manual); }
+  catch (error) { say(error.message); return; }
   const version = revision;
   const controller = new AbortController();
   request = controller;
@@ -616,9 +732,9 @@ $("compareRun").onclick = async () => {
       return {name:d.nome,price,kwh,capacity:$("compCapacity"+i).value.trim() || "Não informada",basis:monthly ? "Consumo mensal informado" : br(d.watts)+" W × "+br(hours)+" h/dia × 30 dias",
         condition:(monthly ? d.temperatura_consumo_mensal : d.temperatura_potencia) || "Não informada"};
     });
-    const manual = manualRate();
-    const tariff = manual === null ? await getJSON("/api/energia/tarifa/"+selectedDistributor.cnpj,{signal:controller.signal,cache:"no-store"}) : {valor_kwh:manual,distribuidora:selectedDistributor.label};
+    const base = manual === null ? await getJSON("/api/energia/tarifa/"+selectedDistributor.cnpj,{signal:controller.signal,cache:"no-store"}) : {valor_kwh:manual,distribuidora:selectedDistributor.label};
     if (version !== revision) return;
+    const tariff = pricedEnergyTariff(base,settings);
     const rate = tariff.valor_kwh;
     const table = document.createElement("table");
     function row(title,values,header=false) {
@@ -652,7 +768,7 @@ $("compareRun").onclick = async () => {
       conclusion += difference ? " Em "+months+" meses, o aparelho "+(totals[0]<totals[1]?"A":"B")+" custa "+money(difference)+" a menos no total." : " Os custos totais se igualam no período escolhido.";
     }
     item = {nome:"Comparação de aparelhos"};
-    $("result").replaceChildren(el("h2",item.nome),el("p",conclusion),table,el("p",tariff.distribuidora+" · "+rateText(rate)+(manual === null ? " · ANEEL" : " · Fatura")),el("p",(usesMonthly(devices[0]) !== usesMonthly(devices[1]) ? "As bases diferem: um consumo é mensal e o outro foi estimado pela potência. " : "")+"Estimativa com tarifa e uso constantes. Compare aparelhos de capacidade e condições de uso semelhantes."));
+    $("result").replaceChildren(el("h2",item.nome),el("p",conclusion),table,el("p",tariff.distribuidora+" · "+rateText(rate)+". "+energyRateSource(tariff)),el("p",(usesMonthly(devices[0]) !== usesMonthly(devices[1]) ? "As bases diferem: um consumo é mensal e o outro foi estimado pela potência. " : "")+energyScope+" Compare aparelhos de capacidade e condições de uso semelhantes."));
     history.pushState({analysisResult:version},"","#resultado");
     showAnalysisResult(true);
   } catch(error) {
@@ -689,9 +805,7 @@ function drawEnergy() {
   Array.from($("periods").children).forEach((node,i) => node.setAttribute("aria-pressed",String(i === period)));
   const rate = appliedTariff.valor_kwh;
   const details = [appliedTariff.distribuidora, rateText(rate), br(hours) + " h/dia"].filter(Boolean);
-  const source = appliedTariff.fim
-    ? officialNote + " Vigência de " + dateBR(appliedTariff.inicio) + " a " + dateBR(appliedTariff.fim) + "." + baseNote(appliedTariff)
-    : "Valor informado da fatura.";
+  const source = energyRateSource(appliedTariff);
   $("result").replaceChildren(
     el("h2",item.nome),
     el("p","Estimativa · " + periods[period] + (period < 2 ? " de uso" : period === 4 ? " (365 dias)" : "")),
@@ -700,6 +814,8 @@ function drawEnergy() {
     el("p",[item.watts && br(item.watts) + " W",item.mensal && br(item.mensal) + " kWh/mês",item.classe && "Classe " + item.classe].filter(Boolean).join(" · ")),
     el("p",details.join(" · ")),
     el("p",source),
+    energyBreakdown(kwh,appliedTariff),
+    el("p",energyScope,"muted"),
     el("p",basis),
     el("h3","Temperatura de referência"), el("p",energyTemperature(monthly)),
   );
