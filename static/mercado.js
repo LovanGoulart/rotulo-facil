@@ -83,25 +83,32 @@ function calcular(validar) {
   }
   mostrar();
 }
+const quantidadeFormatada = new Intl.NumberFormat("pt-BR", {maximumFractionDigits:6});
+const comparacao = document.querySelector("#comparacao");
 function mostrar() {
   const item = ativa.calculo;
-  resultado.hidden = !item;
-  if (!item) return;
   const base = tipos[tipo.value].base;
-  resultado.querySelector("h2").textContent = ativa.nome + " · " + moeda.format(item.custo) + "/" + base;
-  resultado.querySelector("p").textContent = "Quantidade no pacote: " + numero.format(item.total) + " " + base;
-  const calculadas = opcoes.filter(o => o.calculo);
-  let resumo = "";
-  if (calculadas.length > 1) {
-    const custos = calculadas.map(o => o.calculo.custo);
-    const menor = custos.reduce((a,b) => Math.min(a,b));
-    const maior = custos.reduce((a,b) => Math.max(a,b));
-    const melhores = calculadas.filter(o => Math.abs(o.calculo.custo-menor) <= menor*1e-12);
-    resumo = melhores.length === calculadas.length ? "As opções calculadas têm o mesmo preço por " + base + "." :
-      "Menor preço por " + base + ": " + melhores.map(o=>o.nome).join(", ") + ". Economia de " +
-      numero.format(100 * (maior-menor)/maior) + "% em relação à opção mais cara.";
+  resultado.hidden = !item;
+  if (item) {
+    const unidade = base === "unidade" && item.total !== 1 ? "unidades" : base;
+    resultado.querySelector("span").textContent = quantidadeFormatada.format(item.total) + " " + unidade + " no pacote";
+    resultado.querySelector("strong").textContent = moeda.format(item.custo) + "/" + base;
   }
-  document.querySelector("#comparacao").textContent = resumo;
+  const calculadas = opcoes.filter(o => o.calculo);
+  comparacao.hidden = calculadas.length < 2;
+  if (comparacao.hidden) return;
+  const custos = calculadas.map(o => o.calculo.custo);
+  const menor = custos.reduce((a,b) => Math.min(a,b));
+  const maior = custos.reduce((a,b) => Math.max(a,b));
+  const melhores = calculadas.filter(o => Math.abs(o.calculo.custo-menor) <= menor*1e-12);
+  const empate = melhores.length === calculadas.length;
+  const nomes = melhores.map(o => o.nome).join(", ");
+  comparacao.querySelector("h2").textContent = empate ? "Mesmo preço por " + base :
+    (melhores.length === 1 ? "Mais econômica: " : "Mais econômicas: ") + nomes;
+  comparacao.querySelector("strong").textContent = empate ? moeda.format(menor) + "/" + base :
+    numero.format(100 * (maior-menor)/maior) + "% de economia";
+  comparacao.querySelector("span").textContent = empate ? " em todas as opções calculadas." :
+    " para a mesma quantidade, em relação à " + calculadas.find(o => o.calculo.custo === maior).nome + ".";
 }
 const form = document.querySelector("form");
 form.addEventListener("input", event => {
