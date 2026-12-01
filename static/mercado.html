@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#16463a">
+<title>Comparar preços no supermercado · Rótulo Fácil</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f6ee;color:#16372f;font:1rem/1.5 system-ui,sans-serif}header{display:flex;align-items:center;justify-content:space-between;background:#16463a;color:white;padding:10px 5%;font-size:1.45rem;font-weight:750}header span{color:#ffe183}header a{display:grid;place-items:center;color:white;border:1px solid #719286;border-radius:12px;width:44px;height:44px}main{max-width:840px;margin:28px auto;padding:0 16px}h1{line-height:1.15;font-size:clamp(1.65rem,5vw,2.4rem)}h2,p{margin:0 0 10px}.opcoes,.linha{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.opcoes{margin:16px 0}fieldset,article{margin:0;min-width:0;border:1px solid #b9caba;border-radius:16px;background:white;padding:16px}legend{font-weight:750;padding:0 6px;background:#f6f6ee}label{display:block;font-weight:600;margin-bottom:8px}select,input,button{width:100%;min-height:44px;margin-top:4px;border-radius:10px;padding:9px 12px;border:1px solid #81978b;font:inherit;color:inherit;background:white}button{background:#16463a;color:white;font-weight:700;cursor:pointer}article{margin:16px 0;border-top:5px solid #26725b}article p:last-child{margin:0}@media(max-width:630px){.opcoes{grid-template-columns:1fr}main{margin-top:18px}}
+</style>
+<script defer src="/mercado.js"></script></head>
+<body><header><div><span>◈</span> Rótulo Fácil</div><a href="/" aria-label="Início"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 10 9-7 9 7M5 9v12h5v-7h4v7h5V9"/></svg></a></header>
+<main><h1>Qual embalagem sai mais em conta?</h1>
+<form><label>O que você quer comparar?
+<select id="tipo"><option value="comprimento">Comprimento · papel higiênico e rolos</option><option value="volume">Volume · bebidas e líquidos</option><option value="peso">Peso · alimentos e outros produtos</option><option value="unidades">Unidades · fraldas, ovos e cápsulas</option></select></label>
+<div class="opcoes" id="opcoes"></div>
+<button>Comparar preços</button></form>
+<article id="resultado" hidden tabindex="-1" aria-live="polite"><h2></h2><p></p><ul></ul></article>
+<template id="opcao"><fieldset><legend></legend>
+<label>Preço do pacote (R$)<input name="preco" inputmode="decimal" required maxlength="14" placeholder="Ex.: 27,00"></label>
+<label><span class="contagem"></span><input name="quantidade" type="number" min="1" max="999999" step="1" required value="1"></label>
+<div class="linha"><label><span class="conteudo"></span><input name="medida" inputmode="decimal" maxlength="14" required></label><label>Medida<select name="unidade"></select></label></div>
+</fieldset></template></main></body></html>
