@@ -372,7 +372,13 @@ function validateManualRate() {
   $("rateError").hidden = valid;
   return valid;
 }
-$("rate").oninput = validateManualRate;
+function canUseBillRateWithoutDistributor(rate = manualRate()) {
+  return !comparing && Number.isFinite(rate) && rate > 0;
+}
+$("rate").oninput = () => {
+  validateManualRate();
+  updateAnalyzeButton();
+};
 
 $("snap").onclick = () => $("camera").click();
 $("pick").onclick = () => $("gallery").click();
@@ -418,7 +424,13 @@ $("deviceUnit").onchange = () => {
 };
 $("deviceForm").onsubmit = event => {
   event.preventDefault();
-  if (mode !== "energia" || request || !selectedDistributor) return;
+  if (mode !== "energia" || request) return;
+  if (!selectedDistributor && !canUseBillRateWithoutDistributor()) {
+    validateManualRate();
+    say("Informe um valor positivo em R$/kWh da sua conta para calcular sem distribuidora.");
+    $("rate").focus();
+    return;
+  }
   const number = input => /^\d+(?:[.,]\d+)?$/.test(input.value.trim()) ? Number(input.value.trim().replace(",",".")) : NaN;
   const value = number($("deviceValue"));
   const monthly = $("deviceUnit").value === "mensal";
@@ -439,14 +451,16 @@ function updateAnalyzeButton() {
   $("analyzePhoto").disabled = !photo || Boolean(request) || missing;
   $("needDistributor").hidden = !missing;
   $("compareRun").disabled = !selectedDistributor || !devices[0] || !devices[1] || Boolean(request) || editingSlot !== -1;
-  $("calculateDevice").disabled = Boolean(request) || !selectedDistributor;
+  $("calculateDevice").disabled = Boolean(request) || (!selectedDistributor && !canUseBillRateWithoutDistributor());
+  $("manualRateHelp").hidden = comparing || Boolean(selectedDistributor);
 }
 async function analyzePhoto(device = null) {
   if ((!device && !photo) || request) return;
   const manual = mode === "energia" ? manualRate() : null;
   if (mode === "energia" && !validateManualRate()) { $("rate").focus(); return; }
   const cnpj = selectedDistributor?.cnpj;
-  if (mode === "energia" && (!cnpj || (manual === null && distributorRequest))) {
+  const manualWithoutDistributor = device?.manual === true && canUseBillRateWithoutDistributor(manual);
+  if (mode === "energia" && ((!cnpj && !manualWithoutDistributor) || (manual === null && distributorRequest))) {
     say(distributorRequest ? "Aguarde o carregamento das distribuidoras ou da tarifa." : "Selecione a distribuidora antes de analisar a foto.");
     ($("distributor").disabled ? $("rate") : $("distributor")).focus();
     return;
