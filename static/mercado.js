@@ -28,7 +28,14 @@ function selecionar(opcao) {
 function adicionar() {
   const campo = document.querySelector("#opcao").content.firstElementChild.cloneNode(true);
   const t = tipos[tipo.value];
-  const nome = "Opção " + (opcoes.length + 1);
+  let indice = opcoes.length + 1;
+  let letras = "";
+  while (indice > 0) {
+    indice--;
+    letras = String.fromCharCode(65 + indice % 26) + letras;
+    indice = Math.floor(indice / 26);
+  }
+  const nome = "Opção " + letras;
   campo.querySelector("legend").textContent = nome;
   campo.querySelector(".contagem").textContent = t.quantidade;
   campo.querySelector(".conteudo").textContent = t.medida || "";
@@ -41,6 +48,11 @@ function adicionar() {
   botao.textContent = nome;
   abas.append(botao);
   const opcao = {campo, botao, nome, calculo:null};
+  campo.elements.marca.addEventListener("input", () => {
+    opcao.nome = campo.elements.marca.value.trim() || nome;
+    botao.textContent = opcao.nome;
+    campo.querySelector("legend").textContent = opcao.nome;
+  });
   opcoes.push(opcao);
   botao.onclick = () => selecionar(opcao);
   selecionar(opcao);
@@ -91,7 +103,7 @@ function mostrar() {
   resultado.hidden = !item;
   if (item) {
     const unidade = base === "unidade" && item.total !== 1 ? "unidades" : base;
-    resultado.querySelector("span").textContent = quantidadeFormatada.format(item.total) + " " + unidade + " no pacote";
+    resultado.querySelector("span").textContent = ativa.nome + " · " + quantidadeFormatada.format(item.total) + " " + unidade + " no pacote";
     resultado.querySelector("strong").textContent = moeda.format(item.custo) + "/" + base;
   }
   const calculadas = opcoes.filter(o => o.calculo);
@@ -107,8 +119,8 @@ function mostrar() {
     (melhores.length === 1 ? "Mais econômica: " : "Mais econômicas: ") + nomes;
   comparacao.querySelector("strong").textContent = empate ? moeda.format(menor) + "/" + base :
     numero.format(100 * (maior-menor)/maior) + "% de economia";
-  comparacao.querySelector("span").textContent = empate ? " em todas as opções calculadas." :
-    " para a mesma quantidade, em relação à " + calculadas.find(o => o.calculo.custo === maior).nome + ".";
+  comparacao.querySelector("span").textContent = empate ? " para " + nomes + "." :
+    " para a mesma quantidade, comparando com " + calculadas.find(o => o.calculo.custo === maior).nome + ".";
 }
 const form = document.querySelector("form");
 form.addEventListener("input", event => {
