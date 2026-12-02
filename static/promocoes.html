@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#16463a">
+<title>Promoções perto de mim · Rótulo Fácil</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f6ee;color:#16372f;font:1rem/1.5 system-ui,sans-serif}header{display:flex;align-items:center;justify-content:space-between;background:#16463a;color:white;padding:10px 5%;font-size:1.45rem;font-weight:750}header span{color:#ffe183}header a{display:grid;place-items:center;color:white;border:1px solid #719286;border-radius:12px;width:44px;height:44px}main{max-width:840px;margin:28px auto;padding:0 16px}h1{line-height:1.15;font-size:clamp(1.65rem,5vw,2.4rem)}h2,p{margin:0 0 10px}.linha{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.opcoes{margin:16px 0}fieldset,article{margin:0;min-width:0;border:1px solid #b9caba;border-radius:16px;background:white;padding:16px}legend{font-weight:750;padding:0 6px;background:#f6f6ee}label{display:block;font-weight:600;margin-bottom:8px}select,input,button{width:100%;min-height:44px;margin-top:4px;border-radius:10px;padding:9px 12px;border:1px solid #81978b;font:inherit;color:inherit;background:white}button{background:#16463a;color:white;font-weight:700;cursor:pointer}article{margin:16px 0;border-top:5px solid #26725b}article p:last-child{margin:0}@media(max-width:630px){.opcoes{grid-template-columns:1fr}main{margin-top:18px}}
+
+.local{display:grid;grid-template-columns:1fr 5rem;gap:10px}form{background:white;border:1px solid #b9caba;border-radius:16px;padding:16px}#gps{background:white;color:#16463a}input[type=checkbox]{min-height:auto;width:auto}article a{color:#16463a}#status{margin:14px 0}.preco{font-size:1.4rem;color:#16463a}
+</style><script defer src="/promocoes.js"></script></head><body><header><div><span>◈</span> Rótulo Fácil</div><a href="/" aria-label="Início"><svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="miter"><path d="m2 10 10-8 10 8M4.5 8.5V22H10v-8h4v8h5.5V8.5"/></svg></a></header>
+<main><h1>Promoções perto de mim</h1>
+<form><label>Produto<input id="produto" maxlength="120" placeholder="Ex.: café em pó 500 g"></label>
+<label>Supermercado<input id="loja" maxlength="120" placeholder="Ex.: nome da rede ou loja"></label>
+<p>Preencha pelo menos um dos campos. Para ver o encarte da loja, informe só o supermercado.</p>
+<button type="button" id="gps">Usar minha localização</button>
+<small>A localização será usada para identificar a cidade pelo BigDataCloud. Você também pode digitar sua cidade abaixo.</small>
+<div class="local"><label>Cidade<input id="cidade" required minlength="2" maxlength="100"></label><label>UF<select id="uf" required><option value="">UF</option></select></label></div>
+<label><input type="checkbox" id="promo"> Somente promoções</label><button id="buscar">Buscar preços</button></form>
+<p id="status" role="status"></p><section id="lista" aria-label="Resultados da pesquisa"></section></main></body></html>

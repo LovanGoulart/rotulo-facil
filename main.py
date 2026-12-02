@@ -18,6 +18,7 @@ from PIL import Image, ImageDraw, ImageOps
 from pydantic import BaseModel, Field
 
 from compras import router as compras_router
+from promocoes import router as promocoes_router
 from tarifas import AneelIndisponivel, CatalogoTarifas
 
 
@@ -77,6 +78,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Rótulo Fácil", lifespan=lifespan)
 app.include_router(compras_router)
+app.include_router(promocoes_router)
 
 origens = [
     origem.strip()
