@@ -36,8 +36,10 @@ function linha(card,tag,valor) {
   return node;
 }
 let versaoCidade = 0;
+let mercadosCarregados = false;
 function limparCidade() {
   versaoCidade++;
+  mercadosCarregados = false;
   el("loja").replaceChildren(new Option("Todos os mercados cadastrados",""));
   el("oficiais").replaceChildren();
   el("lista").replaceChildren();
@@ -54,6 +56,7 @@ async function carregarMercados() {
     if(!r.ok) throw new Error();
     const redes=await r.json();
     if(versao!==versaoCidade) return;
+    mercadosCarregados = redes.length > 0;
     linha(el("oficiais"),"p",redes.length ? "Canais oficiais · "+cidade+" – "+uf : "Ainda não há mercados cadastrados para esta cidade.");
     for(const rede of redes) {
       el("loja").add(new Option(rede.nome,rede.nome));
@@ -69,6 +72,10 @@ el("cidade").onchange=carregarMercados;
 el("uf").onchange=carregarMercados;
 document.querySelector("form").onsubmit=async event=>{
   event.preventDefault();
+  if (!mercadosCarregados) {
+    await carregarMercados();
+    if (!mercadosCarregados) return;
+  }
   const produto=el("produto").value.trim(), supermercado=el("loja").value.trim();
   if (!produto && !supermercado) {
     el("produto").setCustomValidity("Informe um produto ou supermercado.");
