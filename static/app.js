@@ -182,7 +182,6 @@ $("back").onclick = () => {
   openMode(null);
 };
 function showAnalysisResult(show) {
-  $("compareOther").hidden = !show || mode !== "energia" || comparing;
   $("foodControls").hidden = !show || mode !== "nutricao";
   $("resultScreen").hidden = !show;
   $("work").hidden = show;
@@ -707,7 +706,6 @@ function startComparison(first, hours) {
   configureSlot(first ? 1 : 0);
 }
 $("compareStart").onclick = () => startComparison(null,null);
-$("compareOther").onclick = () => startComparison(item,$("hours").value);
 function comparisonNumber(id, optional, max) {
   const field = $(id), value = field.value.trim();
   if (optional && !value) return null;
