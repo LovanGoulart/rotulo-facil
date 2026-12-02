@@ -47,7 +47,7 @@ document.querySelector("form").onsubmit=async event=>{
   el("status").textContent="Consultando preços e encartes locais…";
   try {
     const r=await fetch("/api/promocoes",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({produto,supermercado,cidade,uf,somente_promocoes:el("promo").checked})});
+      body:JSON.stringify({produto,supermercado,cidade,uf})});
     const d=await r.json();
     if (!r.ok) throw new Error(typeof d.detail==="string"?d.detail:"Confira os campos da pesquisa.");
     for (const item of d.itens) {
@@ -61,8 +61,8 @@ document.querySelector("form").onsubmit=async event=>{
       const a=linha(card,"a","Consultar anúncio"); a.href=item.url; a.target="_blank"; a.rel="noopener noreferrer";
       el("lista").append(card);
     }
-    el("status").textContent=d.itens.length ? d.itens.length+" resultado(s) em "+cidade+" – "+uf+", por preço anunciado." :
-      "Nenhum preço local confirmado nas fontes consultadas. Experimente outro produto ou supermercado.";
+    el("status").textContent=d.itens.length ? d.itens.length+" resultado(s) em "+cidade+" – "+uf+", com promoções primeiro." :
+      "Não encontramos preço publicado para essa busca na região, mesmo incluindo produtos sem promoção.";
   } catch (erro) {
     el("status").textContent = erro instanceof TypeError || erro instanceof SyntaxError ? "Não foi possível acessar a pesquisa online." : erro.message;
   } finally { el("buscar").disabled=el("gps").disabled=false; }
