@@ -23,6 +23,7 @@ el("gps").onclick = () => {
       if (d.countryCode !== "BR" || !d.city || !Array.from(el("uf").options).some(o=>o.value===uf)) throw new Error();
       el("cidade").value=d.city;
       el("uf").value=uf;
+      carregarMercados();
       el("status").textContent="Confira a cidade antes de buscar.";
       el("gps").disabled = el("buscar").disabled = false;
     } catch { localManual(); }
@@ -34,6 +35,38 @@ function linha(card,tag,valor) {
   card.append(node);
   return node;
 }
+let versaoCidade = 0;
+function limparCidade() {
+  versaoCidade++;
+  el("loja").replaceChildren(new Option("Todos os mercados cadastrados",""));
+  el("oficiais").replaceChildren();
+  el("lista").replaceChildren();
+  el("status").textContent="";
+  el("produto").setCustomValidity("");
+}
+async function carregarMercados() {
+  limparCidade();
+  const versao=versaoCidade;
+  const cidade=el("cidade").value.trim(), uf=el("uf").value;
+  if (!uf || cidade.length<2) return;
+  try {
+    const r=await fetch("/api/promocoes/mercados?"+new URLSearchParams({cidade,uf}));
+    if(!r.ok) throw new Error();
+    const redes=await r.json();
+    if(versao!==versaoCidade) return;
+    linha(el("oficiais"),"p",redes.length ? "Canais oficiais · "+cidade+" – "+uf : "Ainda não há mercados cadastrados para esta cidade.");
+    for(const rede of redes) {
+      el("loja").add(new Option(rede.nome,rede.nome));
+      const a=linha(linha(el("oficiais"),"p",""),"a","Ver ofertas · "+rede.nome);
+      a.href=rede.url; a.target="_blank"; a.rel="noopener noreferrer";
+    }
+  } catch {
+    if(versao===versaoCidade) el("oficiais").textContent="Não foi possível carregar os mercados desta cidade.";
+  }
+}
+el("cidade").oninput=limparCidade;
+el("cidade").onchange=carregarMercados;
+el("uf").onchange=carregarMercados;
 document.querySelector("form").onsubmit=async event=>{
   event.preventDefault();
   const produto=el("produto").value.trim(), supermercado=el("loja").value.trim();
@@ -42,6 +75,7 @@ document.querySelector("form").onsubmit=async event=>{
     el("produto").reportValidity(); return;
   }
   const cidade=el("cidade").value.trim(), uf=el("uf").value;
+  const versao=versaoCidade;
   el("buscar").disabled=el("gps").disabled=true;
   el("lista").replaceChildren();
   el("status").textContent="Consultando preços e encartes locais…";
@@ -49,6 +83,7 @@ document.querySelector("form").onsubmit=async event=>{
     const r=await fetch("/api/promocoes",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({produto,supermercado,cidade,uf})});
     const d=await r.json();
+    if (versao!==versaoCidade) return;
     if (!r.ok) throw new Error(typeof d.detail==="string"?d.detail:"Confira os campos da pesquisa.");
     for (const item of d.itens) {
       const card=document.createElement("article");
